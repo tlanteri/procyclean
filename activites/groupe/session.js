@@ -116,6 +116,14 @@ function render(value) {
     const visibility = { start: ["waiting"], pause: ["activity"], resume: ["paused", "review"], review: ["activity", "paused"], finish: ["review"], close: ["waiting", "activity", "paused", "review", "final"] };
     for (const [id, statuses] of Object.entries(visibility)) { $("#" + id).hidden = !statuses.includes(value.status); $("#" + id).disabled = busy || !connected; }
     $("#start").disabled ||= !Object.keys(value.participants || {}).length;
+    const groupButton = $("#auto-groups");
+    if (groupButton) groupButton.disabled = busy || !connected || value.status !== "waiting" || !Object.keys(value.participants || {}).length;
+    const requestDeviceButton = $("#request-group-device");
+    if (requestDeviceButton) {
+      requestDeviceButton.hidden = !Object.values(value.participants || {}).some(person => person.groupId);
+      requestDeviceButton.disabled = busy || !connected || value.status !== "waiting";
+      requestDeviceButton.textContent = value.deviceSelectionOpen ? "Sélection d’appareil ouverte" : "Demander de sélectionner un appareil par groupe";
+    }
   } else {
     const participant = value.participants?.[user.uid];
     const registered = !!participant;
@@ -130,22 +138,17 @@ function render(value) {
       const style = groupStyles[groupNumber - 1] || groupStyles[0];
       const groupName = groupNumber ? `${style.icon} Groupe ${groupNumber}` : "En attente de la composition des groupes";
       const taken = new Set(Object.entries(value.participants || {}).filter(([id,p]) => id !== user.uid && p.groupId === participant.groupId).map(([,p]) => Number(p.playerNumber)).filter(Boolean));
-      groupPanel.innerHTML = `<h2>${groupName}</h2><p>Retrouvez les autres membres portant le même numéro de groupe et choisissez un téléphone disponible.</p><label>Numéro de cet appareil <select id="player-number" aria-label="Numéro du téléphone dans le groupe"><option value="">Choisir un joueur…</option>${[1,2,3,4].map(n=>`<option value="${n}" ${Number(participant.playerNumber)===n?"selected":""} ${taken.has(n)?"disabled":""}>Joueur ${n}${taken.has(n)?" · déjà choisi":""}</option>`).join("")}</select></label>`;
+      const selectedDevice = value.groupDevices?.[participant.groupId];
+      groupPanel.innerHTML = `<h2>${groupName}</h2><p>Retrouvez les autres membres de votre groupe.</p>${selectedDevice ? (selectedDevice.uid === user.uid ? "<p><strong>Cet appareil est le téléphone choisi par votre groupe.</strong></p>" : "<p>Un autre téléphone a été choisi pour ce groupe.</p>") : value.deviceSelectionOpen ? '<button id="choose-group-device" type="button">Choisir cet appareil pour le groupe</button>' : "<p>L’éducateur demandera bientôt à chaque groupe de choisir un appareil.</p>"}`;
       groupPanel.style.borderTop = `6px solid ${style.color}`;
       groupPanel.hidden = !participant.groupId || value.status !== "waiting";
-      groupPanel.querySelector("#player-number").onchange = async event => {
-        const number = Number(event.target.value) || null;
+      groupPanel.querySelector("#choose-group-device")?.addEventListener("click", async () => {
+        if (!session.deviceSelectionOpen || session.status !== "waiting") return;
         try {
-          const result = await runTransaction(ref(database, `sessions/${code}/participants/${user.uid}`), own => {
-            if (!own || own.groupId !== participant.groupId) return;
-            const currentSession = session;
-            const occupied = Object.entries(currentSession.participants || {}).some(([id,p]) => id !== user.uid && p.groupId === participant.groupId && Number(p.playerNumber) === number);
-            if (number && occupied) return;
-            return { ...own, playerNumber: number };
-          });
-          if (!result.committed) fail("Ce numéro vient d’être choisi par un autre téléphone du groupe.");
-        } catch (error) { fail("Le numéro de joueur n’a pas pu être enregistré."); console.error(error); }
-      };
+          const result = await runTransaction(ref(database, `sessions/${code}/groupDevices/${participant.groupId}`), current => current || { uid: user.uid, participantNumber: participant.participantNumber || null, selectedAt: Date.now() });
+          if (!result.committed || result.snapshot.val()?.uid !== user.uid) fail("Un autre téléphone a déjà été choisi pour ce groupe.");
+        } catch (error) { fail("Le choix de l’appareil n’a pas pu être enregistré."); console.error(error); }
+      });
     }
     if (registered && value.status === "activity" && connected) {
       $("#exercise").hidden = false;
@@ -175,6 +178,35 @@ async function change(values) {
   catch (error) { $("#action-message").textContent = /permission/i.test(error.code || error.message || "") ? "Le lancement ou la modification de la séance a été refusé par Firebase. Vérifiez les autorisations de cette séance." : "L’action n’a pas été enregistrée. Réessayez."; console.error(error); }
   finally { busy = false; render(session); }
 }
+$("#auto-groups")?.addEventListener("click", async () => {
+  if (!connected || !educator || session?.status !== "waiting" || busy) return;
+  const participants = Object.keys(session.participants || {});
+  if (!participants.length) { $("#group-status").textContent = "Aucun participant connecté."; return; }
+  busy = true;
+  $("#auto-groups").disabled = true;
+  $("#group-status").textContent = "Répartition en cours…";
+  try {
+    for (let i = participants.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [participants[i], participants[j]] = [participants[j], participants[i]];
+    }
+    const groupCount = Math.ceil(participants.length / 4);
+    const updates = {};
+    participants.forEach((uid, index) => {
+      const groupNumber = (index % groupCount) + 1;
+      updates[`participants/${uid}/groupId`] = `group-${groupNumber}`;
+      updates[`participants/${uid}/playerNumber`] = null;
+    });
+    await update(ref(database, `sessions/${code}`), updates);
+    $("#group-status").textContent = `${participants.length} participant${participants.length === 1 ? "" : "s"} réparti${participants.length === 1 ? "" : "s"} en ${groupCount} groupe${groupCount === 1 ? "" : "s"}.`;
+  } catch (error) {
+    $("#group-status").textContent = "La répartition n’a pas pu être enregistrée dans Firebase.";
+    console.error(error);
+  } finally { busy = false; render(session); }
+});
+
+$("#request-group-device")?.addEventListener("click", () => change({ deviceSelectionOpen: true }));
+
 $("#start").onclick = () => change({ status: "activity", activityStartedAt: serverTimestamp() });
 $("#pause").onclick = () => change({ status: "paused" });
 $("#resume").onclick = () => change({ status: "activity" });
@@ -228,11 +260,17 @@ async function open(current) {
   } else {
     if (!canJoin(value, current.uid) && value.status !== "closed") throw new Error("Cette séance n’accepte plus de nouveaux participants.");
     if (value.status !== "closed") {
-      const registration = await runTransaction(ref(database, `sessions/${code}/participants/${current.uid}`), existing => {
-        const participant = existing || {};
-        return { ...participant, joinedAt: participant.joinedAt || serverTimestamp(), status: participant.status || "connected" };
+      const participantsRef = ref(database, `sessions/${code}/participants`);
+      const currentParticipants = (await get(participantsRef)).val() || {};
+      const existing = currentParticipants[current.uid];
+      const participantNumber = existing?.participantNumber ||
+        Math.max(0, ...Object.values(currentParticipants).map(person => Number(person.participantNumber) || 0)) + 1;
+      const registration = await runTransaction(ref(database, `sessions/${code}/participants/${current.uid}`), person => {
+        if (!person && Object.keys(currentParticipants).length >= 30) return;
+        const record = person || {};
+        return { ...record, participantNumber: record.participantNumber || participantNumber, joinedAt: record.joinedAt || serverTimestamp(), status: record.status || "connected" };
       });
-      if (!registration.committed) throw new Error("L’inscription n’a pas abouti. La séance a peut-être changé.");
+      if (!registration.committed) throw new Error("La séance est complète ou l’inscription n’a pas abouti.");
     }
   }
   clearError();
