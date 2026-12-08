@@ -699,6 +699,12 @@ async function joinSession(event) {
     const session = sessionSnapshot.val();
 
     if (session.groupVersion === GROUP_VERSION) {
+      if (session.activity === "mes-choix-consequences") {
+        const destination = new URL("groupe/mes-choix/participant.html", window.location.href);
+        destination.searchParams.set("session", code);
+        window.location.href = destination.href;
+        return;
+      }
       if (!canJoin(session, auth.currentUser.uid)) {
         showParticipantError("Cette séance est terminée, complète ou n’accepte plus de nouveaux participants.");
         return;
@@ -1007,6 +1013,10 @@ createSessionButton.addEventListener(
 
 openFacilitatorDashboardButton.addEventListener("click", () => {
   const code = sessionCode.textContent.trim();
+  if (selectedActivityId === "mes-choix-consequences") {
+    window.location.href = `groupe/mes-choix/educateur.html?session=${encodeURIComponent(code)}`;
+    return;
+  }
   const route = { facilitator: groupRoute("educateur", selectedActivityId) };
 
   if (!code || !route?.facilitator) {

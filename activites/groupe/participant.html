@@ -15,7 +15,7 @@
     <section id="login" class="panel" hidden><h2>Accès éducateur</h2><form id="login-form"><label>Code confidentiel <input id="secret" type="password" autocomplete="current-password" required></label><button>Se connecter</button></form></section>
     <section id="session" hidden>
       <div class="session-meta"><span>Code de séance <strong id="code"></strong></span><span id="status"></span></div>
-      <section id="identity" class="panel" hidden><h2>Qui répond sur cet appareil ?</h2><p>Votre appareil est connecté. Vous pouvez répondre seul ou en petite équipe. Ajouter un nom est facultatif et ne bloque pas le lancement.</p><form id="identity-form"><label>Nom de l’équipe ou pseudonyme (facultatif) <input id="label" maxlength="40" autocomplete="off"></label><button>Enregistrer le nom</button></form></section>
+
       <section id="coach" hidden>
         <div class="panel"><h2>Animation de la séance</h2><p>Un appareil par personne ou petite équipe. Lancez les parcours, suivez les réponses, puis animez la mise en commun.</p><div class="actions"><button id="start">Lancer les parcours</button><button id="pause" hidden>Mettre en pause</button><button id="resume" hidden>Reprendre les parcours</button><button id="review" hidden>Passer à la mise en commun</button><button id="finish" hidden>Afficher le bilan</button><button id="close" class="secondary" hidden>Terminer la séance</button></div><p id="action-message" role="status"></p></div>
         <section class="panel"><h2 id="counts">Participants</h2><p id="empty">Partagez le code pour accueillir les participants.</p><div id="participants" class="participants"></div></section>

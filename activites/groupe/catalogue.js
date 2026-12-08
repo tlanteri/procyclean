@@ -13,7 +13,8 @@ export const ACTIVITIES = {
   "aut-bon-parcours": "AUT : avant ou après ?",
   "onde-choc": "Les conséquences du dopage",
   "briser-silence": "Messages sous pression",
-  "mission-localisation": "Mission localisation"
+  "mission-localisation": "Mission localisation",
+  "mes-choix-consequences": "Mes choix et leurs conséquences"
 };
 
 export function groupRoute(role, activity) {
@@ -22,6 +23,11 @@ export function groupRoute(role, activity) {
 }
 
 export function canJoin(session, uid) {
+  if (session.activity === "mes-choix-consequences") {
+    return session.groupVersion === GROUP_VERSION &&
+      session.status !== "closed" && session.status !== "final" &&
+      (!!session.participants?.[uid] || Object.keys(session.participants || {}).length < 4);
+  }
   return session.groupVersion === GROUP_VERSION &&
     Object.hasOwn(ACTIVITIES, session.activity) &&
     ["waiting", "activity", "paused", "review", "final"].includes(session.status) &&
