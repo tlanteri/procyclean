@@ -26,7 +26,7 @@ export function canJoin(session, uid) {
   if (session.activity === "mes-choix-consequences") {
     return session.groupVersion === GROUP_VERSION &&
       session.status !== "closed" && session.status !== "final" &&
-      (!!session.participants?.[uid] || Object.keys(session.participants || {}).length < 4);
+      (!!session.participants?.[uid] || Object.keys(session.participants || {}).length < 12);
   }
   return session.groupVersion === GROUP_VERSION &&
     Object.hasOwn(ACTIVITIES, session.activity) &&
