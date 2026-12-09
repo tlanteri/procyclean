@@ -1,0 +1,20 @@
+import { groupState, groupsReady } from "../regroupement.js";
+function assert(value, message) { if (!value) throw new Error(message); }
+const session = { participants: { a: { groupId: "group-1" }, b: { groupId: "group-1" } } };
+assert(!groupsReady(session), "Pas de lancement avant regroupement");
+session.participants.a.gatheredWith = groupState(session, "a").signature;
+assert(!groupState(session, "a").together, "Une confirmation ne suffit pas");
+session.participants.b.gatheredWith = groupState(session, "b").signature;
+assert(groupState(session, "a").together, "Toutes les confirmations ouvrent le choix");
+assert(!groupsReady(session), "Le téléphone doit encore être choisi");
+session.groupDevices = { "group-1": { uid: "a" } };
+assert(groupsReady(session), "Groupe prêt");
+assert(groupState(session, "b").device.uid === "a", "Un téléphone commun");
+session.participants.c = { groupId: "group-1" };
+assert(!groupState(session, "a").together, "Une arrivée invalide les confirmations");
+assert(!groupsReady(session), "Une arrivée empêche le lancement");
+delete session.participants.c;
+session.participants.b.groupId = "group-2";
+assert(!groupsReady(session), "Un déplacement invalide les confirmations");
+assert(!groupsReady({ participants: {} }), "Pas de lancement à vide");
+document.body.textContent = "PASS : attente, confirmations, téléphone commun, arrivée et changement de groupe.";

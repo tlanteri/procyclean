@@ -19,6 +19,7 @@ export const ACTIVITIES = {
 
 export function groupRoute(role, activity) {
   if (!Object.hasOwn(ACTIVITIES, activity)) return null;
+  if (activity === "mes-choix-consequences") return `../programme-procyclean/mes-choix/${role}.html`;
   return `groupe/${role}.html?activity=${encodeURIComponent(activity)}`;
 }
 
@@ -32,7 +33,7 @@ export function canJoin(session, uid) {
     Object.hasOwn(ACTIVITIES, session.activity) &&
     ["waiting", "activity", "paused", "review", "final"].includes(session.status) &&
     (!!session.participants?.[uid] ||
-      (["waiting", "activity"].includes(session.status) && Object.keys(session.participants || {}).length < 30));
+      (session.status === "waiting" && Object.keys(session.participants || {}).length < 30));
 }
 
 // Chaque appareil représente une personne ou une petite équipe.

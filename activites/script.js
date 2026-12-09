@@ -309,6 +309,8 @@ function userIsFacilitator(user = currentUser) {
 /* Navigation entre les panneaux */
 
 function hideAllPanels() {
+  const programmeReturn = document.querySelector("#programme-return");
+  if (programmeReturn) programmeReturn.hidden = true;
   modeSelection.hidden = true;
   playerChoicePanel.hidden = true;
   participantPanel.hidden = true;
@@ -319,6 +321,8 @@ function hideAllPanels() {
 
 function showModeSelection() {
   hideAllPanels();
+  const programmeReturn = document.querySelector("#programme-return");
+  if (programmeReturn) programmeReturn.hidden = false;
 
   modeSelection.hidden = false;
   sessionCreated.hidden = true;
@@ -697,10 +701,15 @@ async function joinSession(event) {
     }
 
     const session = sessionSnapshot.val();
+    const activityScope = document.body.dataset.activityScope;
+    if (activityScope && session.activity !== activityScope) {
+      showParticipantError("Ce code ne correspond pas à « Mes choix et leurs conséquences ». Rejoignez les autres séances depuis la rubrique Activités.");
+      return;
+    }
 
     if (session.groupVersion === GROUP_VERSION) {
       if (session.activity === "mes-choix-consequences") {
-        const destination = new URL("groupe/mes-choix/participant.html", window.location.href);
+        const destination = new URL("../programme-procyclean/mes-choix/participant.html", document.baseURI);
         destination.searchParams.set("session", code);
         window.location.href = destination.href;
         return;
@@ -709,7 +718,7 @@ async function joinSession(event) {
         showParticipantError("Cette séance est terminée, complète ou n’accepte plus de nouveaux participants.");
         return;
       }
-      const destination = new URL(groupRoute("participant", session.activity), window.location.href);
+      const destination = new URL(groupRoute("participant", session.activity), document.baseURI);
       destination.searchParams.set("session", code);
       window.location.href = destination.href;
       return;
@@ -870,7 +879,7 @@ async function joinSession(event) {
 
     const destination = new URL(
       route.participant,
-      window.location.href
+      document.baseURI
     );
 
     destination.searchParams.set("session", code);
@@ -942,12 +951,18 @@ participantSessionCode.addEventListener("input", () => {
 
 participantButton.addEventListener(
   "click",
-  showPlayerChoicePanel
+  () => document.body.dataset.activityScope ? showParticipantPanel() : showPlayerChoicePanel()
 );
 
 facilitatorButton.addEventListener(
   "click",
-  showActivitySelectionPanel
+  () => {
+    if (document.body.dataset.activityScope && activityCards.length === 1) {
+      selectActivity({ currentTarget: activityCards[0] });
+    } else {
+      showActivitySelectionPanel();
+    }
+  }
 );
 
 
@@ -965,7 +980,7 @@ joinActivityChoiceButton.addEventListener(
 
 participantBackButton.addEventListener(
   "click",
-  showPlayerChoicePanel
+  () => document.body.dataset.activityScope ? showModeSelection() : showPlayerChoicePanel()
 );
 
 participantForm.addEventListener(
@@ -1014,7 +1029,7 @@ createSessionButton.addEventListener(
 openFacilitatorDashboardButton.addEventListener("click", () => {
   const code = sessionCode.textContent.trim();
   if (selectedActivityId === "mes-choix-consequences") {
-    window.location.href = `groupe/mes-choix/educateur.html?session=${encodeURIComponent(code)}`;
+    window.location.href = new URL(`../programme-procyclean/mes-choix/educateur.html?session=${encodeURIComponent(code)}`, document.baseURI).href;
     return;
   }
   const route = { facilitator: groupRoute("educateur", selectedActivityId) };
@@ -1026,7 +1041,7 @@ openFacilitatorDashboardButton.addEventListener("click", () => {
 
   const destination = new URL(
     route.facilitator,
-    window.location.href
+    document.baseURI
   );
 
   destination.searchParams.set("session", code);

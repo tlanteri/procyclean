@@ -1,5 +1,19 @@
 # Les parcours solo en séance de groupe
 
+## Accueil commun des nouvelles séances
+
+Les 13 activités du catalogue hors « Mes choix et leurs conséquences » utilisent
+le même accueil : attente, affichage du groupe et de ses membres, confirmation
+individuelle « J’ai retrouvé mon groupe », puis choix d’un téléphone lorsque
+tous les membres ont confirmé. L’éducateur lance lorsque tous les groupes sont
+prêts. Seul le téléphone choisi charge le parcours et transmet les réponses.
+Un changement de composition invalide les confirmations. Les nouvelles
+inscriptions sont fermées au lancement ; les membres inscrits peuvent revenir.
+
+« Mes choix et leurs conséquences » conserve ses écrans spécifiques.
+Les sessions historiques sans `groupVersion` restent sur leurs anciennes
+interfaces ; elles ne sont pas migrées automatiquement.
+
 Le catalogue crée maintenant des séances `solo-group-v1` pour les 13 activités.
 Chaque appareil représente une personne ou une petite équipe. L’éducateur lance
 les parcours, peut les suspendre, puis affiche les réponses et révèle les

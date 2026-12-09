@@ -1,0 +1,5 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Tests Mes choix</title><body><pre id="result">RUNNING</pre><script type="module">
+import { runEngineTests } from "./engine.test.js";
+try { const results = await runEngineTests(); document.querySelector("#result").textContent = "PASS " + JSON.stringify(results); window.testResults = {done:true,...results}; }
+catch(error) { document.querySelector("#result").textContent = "FAIL " + error.stack; window.testResults={done:true,error:error.message}; }
+</script></body></html>

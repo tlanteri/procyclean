@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><base href="../activites/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Programme pro-Cyclean — PRO-CYCLEAN</title>
+  <link rel="icon" type="image/png" href="../assets/images/logo-procyclean.png">
+
+  <link rel="stylesheet" href="style.css?v=16">
+  <link rel="stylesheet" href="../assets/navigation.css?v=28">
+</head>
+
+<body data-activity-scope="mes-choix-consequences">
+  <header class="brand-logos" aria-label="Partenaires du projet">
+    <img
+      src="../assets/images/logo-ffc.png"
+      alt="Fédération Française de Cyclisme"
+    ><img class="logo-uca" src="../assets/images/Logo_UCA.png" alt="Université Côte d&#8217;Azur">
+    <img
+      src="../assets/images/logo-procyclean.png"
+      alt="PRO-CYCLEAN"
+    >
+    <img
+      src="../assets/images/logo-lamhess-blanc.png"
+      alt="Laboratoire LAMHESS"
+    >
+  </header>
+
+  <main class="app">
+    <a id="programme-return" class="activity-return-link" href="../programme-procyclean/seance-2/index.html">← Retour</a>
+    <header class="app-header">
+      <p class="project-name">PRO-CYCLEAN</p>
+
+      <h1>Mes choix et leurs conséquences</h1>
+
+      <p>
+        Mes choix et leurs conséquences : échangez autour des décisions
+        qui façonnent votre quotidien de sportif.
+      </p>
+    </header>
+
+    <!-- Choix du profil -->
+
+    <section
+      id="mode-selection"
+      class="mode-selection"
+      aria-labelledby="mode-title"
+    >
+      <h2 id="mode-title">Que souhaitez-vous faire ?</h2>
+
+      <div class="mode-buttons">
+        <a class="mode-card" href="../programme-procyclean/mes-choix/solo.html"><span class="mode-icon" aria-hidden="true">🙋</span><strong>Faire cette activité en solo</strong><span>Avancer à ton rythme, sans code de séance.</span></a>
+
+        <button
+          id="facilitator-button"
+          class="mode-card"
+          type="button"
+        >
+          <span class="mode-icon" aria-hidden="true">📊</span>
+          <strong>Lancer en tant qu&#8217;éducateur</strong>
+          <span>
+            Animer « Mes choix et leurs conséquences »
+          </span>
+        </button>
+
+      </div>
+    </section>
+
+    <button id="participant-button" class="back-button" type="button">Rejoindre une séance avec un code</button>
+    <!-- Choix du parcours joueur -->
+
+    <section
+      id="player-choice-panel"
+      class="session-panel"
+      aria-labelledby="player-choice-title"
+      hidden
+    >
+      <button id="player-choice-back-button" class="back-button"
+        type="button">
+        ← Retour
+      </button>
+
+      <h2 id="player-choice-title">Faire une activité</h2>
+      <p>Choisissez comment vous souhaitez participer.</p>
+
+      <div class="mode-buttons player-choice-buttons">
+        <button id="join-activity-choice-button"
+          class="mode-card" type="button">
+          <span class="mode-icon" aria-hidden="true">🔗</span>
+          <strong>Rejoindre une activité</strong>
+          <span>
+            Saisir le code de session transmis par l’éducateur
+          </span>
+        </button>
+
+      </div>
+    </section>
+
+    <!-- Accès participant -->
+
+    <section
+      id="participant-panel"
+      class="session-panel"
+      aria-labelledby="participant-title"
+      hidden
+    >
+      <button
+        id="participant-back-button"
+        class="back-button"
+        type="button"
+      >
+        ← Retour
+      </button>
+
+      <h2 id="participant-title">Rejoindre une activité</h2>
+
+      <p>
+        Saisissez le code de session transmis par votre éducateur.
+      </p>
+
+      <form id="participant-form">
+        <label for="participant-session-code">
+          Code de la session
+        </label>
+
+        <input
+          id="participant-session-code"
+          class="code-input"
+          name="participant-session-code"
+          type="text"
+          inputmode="text"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="6"
+          required
+        >
+
+        <button
+          id="join-session-button"
+          class="primary-button"
+          type="submit"
+        >
+          Rejoindre l’activité
+        </button>
+      </form>
+
+      <p
+        id="participant-error"
+        class="form-error"
+        role="alert"
+        hidden
+      ></p>
+    </section>
+
+    <!-- Choix de l’activité -->
+
+    <section
+      id="activity-selection-panel"
+      class="session-panel"
+      aria-labelledby="activity-selection-title"
+      hidden
+    >
+      <button
+        id="activity-selection-back-button"
+        class="back-button"
+        type="button"
+      >
+        ← Retour
+      </button>
+
+      <h2 id="activity-selection-title">
+        L’activité du programme
+      </h2>
+
+      <p>
+        Créez une séance de « Mes choix et leurs conséquences ».
+
+      </p>
+
+      <div class="activity-buttons"><button class="activity-card" type="button" data-activity-id="mes-choix-consequences" data-activity-name="Mes choix et leurs conséquences">
+          <span class="activity-icon" aria-hidden="true">🧭</span>
+          <strong>Mes choix et leurs conséquences</strong><span>Échangez en groupe autour de décisions qui façonnent une semaine de sportif.</span>
+        </button>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+      </div>
+    </section>
+
+    <!-- Connexion de l’éducateur -->
+
+    <section
+      id="facilitator-login-panel"
+      class="session-panel"
+      aria-labelledby="facilitator-login-title"
+      hidden
+    >
+      <button
+        id="facilitator-login-back-button"
+        class="back-button"
+        type="button"
+      >
+        ← Retour
+      </button>
+
+      <h2 id="facilitator-login-title">Accès éducateur</h2>
+
+      <p>
+        Activité sélectionnée :
+        <strong id="selected-activity-login"></strong>
+      </p>
+
+      <p>
+        Saisissez le code confidentiel pour continuer.
+      </p>
+
+      <form id="facilitator-login-form">
+        <label for="facilitator-secret-code">
+          Code confidentiel
+        </label>
+
+        <input
+          id="facilitator-secret-code"
+          class="code-input"
+          name="facilitator-secret-code"
+          type="password"
+          autocomplete="current-password"
+          required
+        >
+
+        <button
+          id="validate-facilitator-code-button"
+          class="primary-button"
+          type="submit"
+        >
+          Valider
+        </button>
+      </form>
+
+      <p
+        id="facilitator-login-error"
+        class="form-error"
+        role="alert"
+        hidden
+      ></p>
+    </section>
+
+    <!-- Création de la session -->
+
+    <section
+      id="facilitator-panel"
+      class="session-panel"
+      aria-labelledby="facilitator-title"
+      hidden
+    >
+      <button
+        id="facilitator-back-button"
+        class="back-button"
+        type="button"
+      >
+        ← Retour
+      </button>
+
+      <h2 id="facilitator-title">Créer une session</h2>
+
+      <p>
+        Activité sélectionnée :
+        <strong id="selected-activity-session"></strong>
+      </p>
+
+      <p>
+        Créez une session, puis transmettez le code aux participants.
+      </p>
+
+      <button
+        id="create-session-button"
+        class="primary-button"
+        type="button"
+      >
+        Créer une nouvelle session
+      </button>
+
+      <div
+        id="session-created"
+        class="session-created"
+        hidden
+      >
+        <p>Code de la session</p>
+
+        <strong
+          id="session-code"
+          aria-live="polite"
+        ></strong>
+
+        <p>
+          Les participants peuvent maintenant utiliser ce code pour
+          rejoindre l’activité.
+        </p>
+
+        <button
+          id="open-facilitator-dashboard-button"
+          class="primary-button"
+          type="button"
+        >
+          Ouvrir le tableau de bord
+        </button>
+      </div>
+    </section>
+
+    <!-- Message général -->
+
+    <section
+      id="status-panel"
+      class="status-panel"
+      hidden
+    >
+      <p
+        id="status-message"
+        role="status"
+        aria-live="polite"
+      ></p>
+    </section>
+  </main>
+
+  <script
+    src="../assets/navigation.js?v=29"
+    data-root="../"
+    data-section="programme"
+  ></script>
+  <script type="module" src="script.js?v=20"></script>
+</body>
+</html>

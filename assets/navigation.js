@@ -192,6 +192,7 @@
   const links = [
     ["home", "Accueil", `${root}index.html`],
     ["activities", "Activités", `${root}activites/index.html`],
+    ["programme", "Programme pro-Cyclean", `${root}programme-procyclean/index.html`],
     ["resources", "Ressources pédagogiques", `${root}ressources-pedagogiques/index.html`],
     ["share", "Partager l’application", `${root}partager/index.html`]
   ];

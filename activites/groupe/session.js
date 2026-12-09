@@ -2,6 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/fireba
 import { getAuth, onAuthStateChanged, signInAnonymously, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import { getDatabase, ref, get, onValue, update, runTransaction, serverTimestamp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-database.js";
 import { ACTIVITIES, GROUP_VERSION, canJoin, reviewItems } from "./catalogue.js";
+import { groupState, groupsReady } from "./regroupement.js";
 
 const config = { apiKey: "AIzaSyCX6Y_ImG1YNEMY19pSSl4FxaHKqo72B3s", authDomain: "activites-procyclean.firebaseapp.com", databaseURL: "https://activites-procyclean-default-rtdb.europe-west1.firebasedatabase.app/", projectId: "activites-procyclean", storageBucket: "activites-procyclean.firebasestorage.app", messagingSenderId: "900663423725", appId: "1:900663423725:web:bc51501dcf653bfd1052e4" };
 const app = initializeApp(config);
@@ -51,10 +52,17 @@ function renderPeople() {
     select.setAttribute("aria-label", `Groupe de ${title.textContent}`);
     select.innerHTML = `<option value="">À répartir</option>${[1,2,3,4,5,6,7,8].map((n) => `<option value="group-${n}">${groupStyles[n-1].icon} Groupe ${n}</option>`).join("")}`;
     select.value = person.groupId || "";
+    select.disabled = session.status !== "waiting" || busy || !connected;
     select.onchange = async () => {
       const updates = {};
       updates[`sessions/${code}/participants/${person.uid}/groupId`] = select.value || null;
       updates[`sessions/${code}/participants/${person.uid}/playerNumber`] = null;
+      for (const [uid, member] of Object.entries(session.participants || {})) {
+        if (uid === person.uid || member.groupId === person.groupId || member.groupId === select.value)
+          updates[`sessions/${code}/participants/${uid}/gatheredWith`] = null;
+      }
+      for (const id of [person.groupId, select.value].filter(Boolean))
+        updates[`sessions/${code}/groupDevices/${id}`] = null;
       try { await update(ref(database), updates); }
       catch (error) { select.value = person.groupId || ""; fail("Le groupe n’a pas pu être enregistré."); console.error(error); }
     };
@@ -69,6 +77,10 @@ function renderPeople() {
     }
     const report = person.groupReport;
     info.textContent = report?.complete ? "Parcours terminé" : `${Math.round(report?.progress || 0)} % du parcours`;
+    if (session.status === "waiting") {
+      const state = groupState(session, person.uid);
+      info.textContent = state.id ? `${state.confirmed}/${state.members.length} réunis · ${state.device ? "Téléphone choisi" : "En préparation"}` : "En attente de groupe";
+    }
     progress.max = 100; progress.value = report?.progress || 0;
     progress.setAttribute("aria-label", `Progression de ${title.textContent}`);
     card.append(title, grouping, info, progress); return card;
@@ -115,15 +127,9 @@ function render(value) {
     renderPeople();
     const visibility = { start: ["waiting"], pause: ["activity"], resume: ["paused", "review"], review: ["activity", "paused"], finish: ["review"], close: ["waiting", "activity", "paused", "review", "final"] };
     for (const [id, statuses] of Object.entries(visibility)) { $("#" + id).hidden = !statuses.includes(value.status); $("#" + id).disabled = busy || !connected; }
-    $("#start").disabled ||= !Object.keys(value.participants || {}).length;
+    $("#start").disabled ||= !groupsReady(value);
     const groupButton = $("#auto-groups");
     if (groupButton) groupButton.disabled = busy || !connected || value.status !== "waiting" || !Object.keys(value.participants || {}).length;
-    const requestDeviceButton = $("#request-group-device");
-    if (requestDeviceButton) {
-      requestDeviceButton.hidden = !Object.values(value.participants || {}).some(person => person.groupId);
-      requestDeviceButton.disabled = busy || !connected || value.status !== "waiting";
-      requestDeviceButton.textContent = value.deviceSelectionOpen ? "Sélection d’appareil ouverte" : "Demander de sélectionner un appareil par groupe";
-    }
   } else {
     const participant = value.participants?.[user.uid];
     const registered = !!participant;
@@ -137,20 +143,28 @@ function render(value) {
       const groupNumber = participant.groupId ? Number(participant.groupId.replace("group-", "")) : 0;
       const style = groupStyles[groupNumber - 1] || groupStyles[0];
       const groupName = groupNumber ? `${style.icon} Groupe ${groupNumber}` : "En attente de la composition des groupes";
-      const taken = new Set(Object.entries(value.participants || {}).filter(([id,p]) => id !== user.uid && p.groupId === participant.groupId).map(([,p]) => Number(p.playerNumber)).filter(Boolean));
-      const selectedDevice = value.groupDevices?.[participant.groupId];
-      groupPanel.innerHTML = `<h2>${groupName}</h2><p>Retrouvez les autres membres de votre groupe.</p>${selectedDevice ? (selectedDevice.uid === user.uid ? "<p><strong>Cet appareil est le téléphone choisi par votre groupe.</strong></p>" : "<p>Un autre téléphone a été choisi pour ce groupe.</p>") : value.deviceSelectionOpen ? '<button id="choose-group-device" type="button">Choisir cet appareil pour le groupe</button>' : "<p>L’éducateur demandera bientôt à chaque groupe de choisir un appareil.</p>"}`;
+      const state = groupState(value, user.uid);
+      const selectedDevice = state.device;
+      groupPanel.innerHTML = `<h2>${groupName}</h2><p>Retrouve les autres membres portant ce numéro de groupe.</p><p>Membres : ${state.members.map(([, p]) => `Participant ${Number(p.participantNumber) || "—"}`).join(" · ")}</p><p role="status">${state.confirmed} / ${state.members.length} membres ont confirmé être ensemble.</p>${selectedDevice ? (selectedDevice.uid === user.uid ? "<p><strong>Ce téléphone servira au groupe. Attendez le lancement de l’éducateur.</strong></p>" : "<p><strong>Rejoins le téléphone choisi par ton groupe pour jouer ensemble.</strong></p>") : !state.mineConfirmed ? '<button id="confirm-together">J’ai retrouvé mon groupe</button>' : state.together ? '<p>Tout le monde est réuni ! Choisissez ensemble votre téléphone.</p><button id="choose-group-device">Jouer avec ce téléphone</button>' : "<p>Ta présence est confirmée. Attends que les autres confirment à leur tour.</p>"}`;
       groupPanel.style.borderTop = `6px solid ${style.color}`;
-      groupPanel.hidden = !participant.groupId || value.status !== "waiting";
+      groupPanel.hidden = !participant.groupId || !["waiting", "activity"].includes(value.status) || (value.status === "activity" && selectedDevice?.uid === user.uid);
+      groupPanel.querySelectorAll("button").forEach(button => button.disabled = !connected || value.status !== "waiting");
+      groupPanel.querySelector("#confirm-together")?.addEventListener("click", async event => {
+        if (!connected || session.status !== "waiting") return;
+        event.currentTarget.disabled = true;
+        try {
+          await update(ref(database, `sessions/${code}/participants/${user.uid}`), { gatheredWith: state.signature });
+        } catch { fail("La confirmation n’a pas pu être enregistrée. Réessaie."); render(session); }
+      });
       groupPanel.querySelector("#choose-group-device")?.addEventListener("click", async () => {
-        if (!session.deviceSelectionOpen || session.status !== "waiting") return;
+        if (!connected || !groupState(session, user.uid).together || session.status !== "waiting") return;
         try {
           const result = await runTransaction(ref(database, `sessions/${code}/groupDevices/${participant.groupId}`), current => current || { uid: user.uid, participantNumber: participant.participantNumber || null, selectedAt: Date.now() });
           if (!result.committed || result.snapshot.val()?.uid !== user.uid) fail("Un autre téléphone a déjà été choisi pour ce groupe.");
         } catch (error) { fail("Le choix de l’appareil n’a pas pu être enregistré."); console.error(error); }
       });
     }
-    if (registered && value.status === "activity" && connected) {
+    if (registered && value.status === "activity" && connected && groupState(value, user.uid).device?.uid === user.uid) {
       $("#exercise").hidden = false;
       if (!frameLoaded) {
         frameLoaded = true;
@@ -158,9 +172,9 @@ function render(value) {
         $("#save-status").textContent = "Chargement du parcours…";
       }
     } else if (registered && ["waiting", "paused", "activity"].includes(value.status)) {
-      $("#waiting").hidden = false;
-      $("#waiting-title").textContent = !connected ? "Connexion interrompue" : value.status === "paused" ? "Un temps d’échange ensemble" : "La séance va commencer";
-      $("#waiting-message").textContent = !connected ? "Vos réponses sont conservées sur cet appareil. Le parcours reprendra après reconnexion." : value.status === "paused" ? "Écoutez les consignes de l’éducateur. Votre progression est conservée." : "L’éducateur lancera l’activité lorsque tout le monde sera prêt.";
+      $("#waiting").hidden = connected && !!participant.groupId && value.status !== "paused";
+      $("#waiting-title").textContent = !connected ? "Connexion interrompue" : value.status === "paused" ? "Un temps d’échange ensemble" : "En attente de ton groupe";
+      $("#waiting-message").textContent = !connected ? "Vos réponses sont conservées sur cet appareil. Le parcours reprendra après reconnexion." : value.status === "paused" ? "Écoutez les consignes de l’éducateur. Votre progression est conservée." : "Tu es connecté. Ton groupe apparaîtra ici dès que l’éducateur aura réparti les participants.";
     }
   }
   if (value.status === "review") renderDiscussion();
@@ -196,7 +210,9 @@ $("#auto-groups")?.addEventListener("click", async () => {
       const groupNumber = (index % groupCount) + 1;
       updates[`participants/${uid}/groupId`] = `group-${groupNumber}`;
       updates[`participants/${uid}/playerNumber`] = null;
+      updates[`participants/${uid}/gatheredWith`] = null;
     });
+    updates.groupDevices = null;
     await update(ref(database, `sessions/${code}`), updates);
     $("#group-status").textContent = `${participants.length} participant${participants.length === 1 ? "" : "s"} réparti${participants.length === 1 ? "" : "s"} en ${groupCount} groupe${groupCount === 1 ? "" : "s"}.`;
   } catch (error) {
@@ -205,9 +221,7 @@ $("#auto-groups")?.addEventListener("click", async () => {
   } finally { busy = false; render(session); }
 });
 
-$("#request-group-device")?.addEventListener("click", () => change({ deviceSelectionOpen: true }));
-
-$("#start").onclick = () => change({ status: "activity", activityStartedAt: serverTimestamp() });
+$("#start").onclick = () => groupsReady(session) && change({ status: "activity", activityStartedAt: serverTimestamp() });
 $("#pause").onclick = () => change({ status: "paused" });
 $("#resume").onclick = () => change({ status: "activity" });
 $("#review").onclick = () => change({ status: "review", reviewIndex: 0, reviewRevealed: false });
@@ -218,7 +232,7 @@ $("#finish").onclick = () => change({ status: "final" });
 $("#close").onclick = () => change({ status: "closed", closedAt: serverTimestamp() });
 
 async function savePending() {
-  if (saving || !pendingReport || !connected) return;
+  if (saving || !pendingReport || !connected || groupState(session, user.uid).device?.uid !== user.uid) return;
   saving = true;
   const report = pendingReport; pendingReport = null;
   $("#save-status").textContent = "Enregistrement des réponses…";
@@ -241,7 +255,7 @@ addEventListener("message", event => {
   if (data.type === "initialized") { ready = true; frame.hidden = false; }
   if (data.type === "error") fail(data.message);
   if (data.type === "leave") location.href = "../index.html";
-  if (data.type === "report" && ready && data.report && session) {
+  if (data.type === "report" && ready && data.report && session && groupState(session, user.uid).device?.uid === user.uid) {
     const report = { ...data.report, clientUpdatedAt: Date.now() };
     try { localStorage.setItem(localKey(), JSON.stringify(report)); } catch { fail("La sauvegarde locale est indisponible. Gardez cette page ouverte jusqu’à la confirmation d’enregistrement."); }
     pendingReport = report; savePending();
