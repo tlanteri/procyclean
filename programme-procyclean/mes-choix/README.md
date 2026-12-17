@@ -1,6 +1,6 @@
 # Mes choix et leurs conséquences — six situations
 
-Cette activité de la séance 2 du Programme pro-Cyclean possède un moteur commun
+Cette activité de la séance 3 du Programme pro-Cyclean possède un moteur commun
 au solo et au collectif. Aucun autre parcours pédagogique n'est modifié.
 
 ## Fichiers
