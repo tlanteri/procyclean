@@ -703,7 +703,7 @@ async function joinSession(event) {
     const session = sessionSnapshot.val();
     const activityScope = document.body.dataset.activityScope;
     if (activityScope && session.activity !== activityScope) {
-      showParticipantError("Ce code ne correspond pas à « Mes choix et leurs conséquences ». Rejoignez les autres séances depuis la rubrique Activités.");
+      showParticipantError(`Ce code ne correspond pas à « ${activityCards[0].dataset.activityName} ». Rejoignez les autres séances depuis la rubrique Activités.`);
       return;
     }
 
